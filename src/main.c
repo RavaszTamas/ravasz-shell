@@ -14,6 +14,8 @@ int rsh_help(char **args);
 
 int rsh_echo(char **args);
 
+int rsh_type(char **args);
+
 int rsh_exit(char **args);
 
 int rsh_spaghetti(char **args);
@@ -22,6 +24,7 @@ char *builtin_str[] = {
     "cd",
     "help",
     "echo",
+    "type",
     "exit",
     "spaghetti"
 };
@@ -30,6 +33,7 @@ int (*builtin_func[])(char **) = {
     &rsh_cd,
     &rsh_help,
     &rsh_echo,
+    &rsh_type,
     &rsh_exit,
     &rsh_spaghetti,
 };
@@ -68,6 +72,19 @@ int rsh_echo(char **args) {
     }
     printf("\n");
 
+    return 1;
+}
+
+int rsh_type(char **args) {
+
+    for (int i = 0; i < len_rsh_builtins(); i++) {
+        if (strcmp(args[1], builtin_str[i]) == 0) {
+            printf("%s is a shell builtin\n", args[1]);
+            return 1;
+        }
+    }
+
+    printf("%s: command not found\n", args[0]);
     return 1;
 }
 
