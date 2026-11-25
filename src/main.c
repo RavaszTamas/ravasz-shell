@@ -84,7 +84,7 @@ int rsh_type(char **args) {
         }
     }
 
-    printf("%s: command not found\n", args[0]);
+    printf("%s: command not found\n", args[1]);
     return 1;
 }
 
