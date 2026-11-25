@@ -165,7 +165,7 @@ static int rs_evaluate_input(char **args) {
 
 
 static void rsh_loop() {
-    int status;
+    int status = 1;
 
     do {
         printf("$ ");
@@ -173,10 +173,10 @@ static void rsh_loop() {
 
         char *line = rsh_read_line();
         char **args = rsh_split_line(line);
-        rs_evaluate_input(args);
+        status = rs_evaluate_input(args);
         free(line);
         free(args);
-        //free_commands(commands);
+
     } while (status);
 }
 
