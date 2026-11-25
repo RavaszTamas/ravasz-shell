@@ -12,6 +12,8 @@ int rsh_cd(char **args);
 
 int rsh_help(char **args);
 
+int rsh_echo(char **args);
+
 int rsh_exit(char **args);
 
 int rsh_spaghetti(char **args);
@@ -19,6 +21,7 @@ int rsh_spaghetti(char **args);
 char *builtin_str[] = {
     "cd",
     "help",
+    "echo",
     "exit",
     "spaghetti"
 };
@@ -26,6 +29,7 @@ char *builtin_str[] = {
 int (*builtin_func[])(char **) = {
     &rsh_cd,
     &rsh_help,
+    &rsh_echo,
     &rsh_exit,
     &rsh_spaghetti,
 };
@@ -53,6 +57,16 @@ int rsh_help(char **args) {
     }
 
     printf("Use man for executing other programs\n");
+
+    return 1;
+}
+
+int rsh_echo(char **args) {
+
+    for (int i = 1; args[i] != NULL; i++) {
+        printf("%s ", args[i]);
+    }
+    printf("\n");
 
     return 1;
 }
