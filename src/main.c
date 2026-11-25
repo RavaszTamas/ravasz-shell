@@ -17,6 +17,8 @@ int rsh_echo(char **args);
 
 int rsh_type(char **args);
 
+int rsh_pwd(char **args);
+
 int rsh_exit(char **args);
 
 int rsh_spaghetti(char **args);
@@ -26,6 +28,7 @@ char *builtin_str[] = {
     "help",
     "echo",
     "type",
+    "pwd",
     "exit",
     "spaghetti"
 };
@@ -35,6 +38,7 @@ int (*builtin_func[])(char **) = {
     &rsh_help,
     &rsh_echo,
     &rsh_type,
+    &rsh_pwd,
     &rsh_exit,
     &rsh_spaghetti,
 };
@@ -147,6 +151,15 @@ int rsh_type(char **args) {
     }
 
     printf("%s: not found\n", args[1]);
+    return 1;
+}
+
+int rsh_pwd(char **args) {
+    char cwd[PATH_MAX];
+
+    getcwd(cwd, sizeof(cwd));
+
+    printf("%s\n", cwd);
     return 1;
 }
 
