@@ -52,7 +52,7 @@ int rsh_cd(char **args) {
         fprintf(stderr, "rsh: expected argument: cd ");
     } else {
         if (chdir(args[1]) != 0) {
-            perror("rsh");
+            printf("cd: %s: No such file or directory\n", args[1]);
         }
     }
     return 1;
