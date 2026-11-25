@@ -157,6 +157,7 @@ static int rs_evaluate_input(char **args) {
             return (*builtin_func[i])(args);
         }
         printf("%s: command not found\n", args[0]);
+        return 1;
     }
 
     return rsh_execute(args);
