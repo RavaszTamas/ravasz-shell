@@ -236,6 +236,7 @@ static int rs_evaluate_input(char **args) {
         }
     }
 
+    return rsh_execute(args);
     printf("%s: command not found\n", args[0]);
     return 1;
 }
