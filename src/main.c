@@ -75,7 +75,7 @@ int rsh_echo(char **args) {
     return 1;
 }
 
-static bool find_executable_in_directory(char *folder, const char *executable_name) {
+static bool is_executable_in_directory(char *folder, const char *executable_name) {
     DIR *dir = opendir(folder);
     struct dirent *entry;
     char full_path[PATH_MAX];
@@ -103,6 +103,33 @@ static bool find_executable_in_directory(char *folder, const char *executable_na
     return false;
 }
 
+static char* find_folder_of_executable(const char *executable_name) {
+    const char *path = getenv("PATH");
+
+    if (path == NULL) {
+        perror("getenv error: PATH is not set");
+        return NULL;
+    }
+
+    char *pathCopy = malloc((strlen(path) + 1) * sizeof(char));
+    strcpy(pathCopy, path);
+    char *folder = strtok(pathCopy, ":");
+    do {
+
+        if (is_executable_in_directory(folder, executable_name)) {
+            char * ret = malloc((strlen(folder) + 1) * sizeof(char));
+            strcpy(ret, folder);
+            return ret;
+        }
+        folder = strtok(NULL, ":");
+
+    } while (folder != NULL);
+
+    free(pathCopy);
+
+    return NULL;
+}
+
 int rsh_type(char **args) {
     for (int i = 0; i < len_rsh_builtins(); i++) {
         if (strcmp(args[1], builtin_str[i]) == 0) {
@@ -110,27 +137,14 @@ int rsh_type(char **args) {
             return 1;
         }
     }
+    char* executable_directory = find_folder_of_executable(args[1]);
 
-    char *path = getenv("PATH");
 
-    if (path == NULL) {
-        perror("getenv error: PATH is not set");
+    if (executable_directory) {
+        printf("%s is %s/%s\n", args[1], executable_directory, args[1]);
+        free(executable_directory);
         return 1;
     }
-
-    char *pathCopy = malloc((strlen(path) + 1) * sizeof(char));
-    strcpy(pathCopy, path);
-    char *folder;
-    folder = strtok(pathCopy, ":");
-    do {
-
-        if (find_executable_in_directory(folder, args[1])) {
-           printf("%s is %s/%s\n", args[1], folder, args[1]);
-           return 1;
-        }
-        folder = strtok(NULL, ":");
-
-    } while (folder != NULL);
 
     printf("%s: not found\n", args[1]);
     return 1;
@@ -200,6 +214,8 @@ static int rsh_execute(char **args) {
 
     const pid_t pid = fork();
 
+    if (is_executable_in_directory())
+
     if (pid < 0) {
         perror("rsh: fork");
         return 1;
@@ -207,20 +223,18 @@ static int rsh_execute(char **args) {
 
     if (pid == 0) {
         if (execvp(args[0], args)) {
-            perror("execv error");
             exit(EXIT_FAILURE);
         }
     }
 
     do {
         if (waitpid(pid, &status, WUNTRACED) == -1) {
-            perror("rsh: waitpid");
             break;
         }
     } while (!WIFEXITED(status) && !WIFSIGNALED(status));
 
 
-    return 1;
+    return status;
 }
 
 
@@ -236,8 +250,11 @@ static int rs_evaluate_input(char **args) {
         }
     }
 
-    return rsh_execute(args);
-    printf("%s: command not found\n", args[0]);
+    int status = rsh_execute(args);
+
+    if (status) {
+        printf("%s: command not found\n", args[0]);
+    }
     return 1;
 }
 
