@@ -1,12 +1,186 @@
 #include <stdio.h>
 #include <stdlib.h>
+#include <string.h>
+#include <sys/wait.h>
+#include <unistd.h>
 
-int main(int argc, char *argv[]) {
-  // Flush after every printf
-  setbuf(stdout, NULL);
+typedef struct rsh_command {
+    char** args;
+} RshCommand;
 
-  // TODO: Uncomment the code below to pass the first stage
-  printf("$ ");
+int rsh_cd(char **args);
 
-  return 0;
+int rsh_help(char **args);
+
+int rsh_exit(char **args);
+
+int rsh_spaghetti(char **args);
+
+char *builtin_str[] = {
+    "cd",
+    "help",
+    "exit",
+    "spaghetti"
+};
+
+int (*builtin_func[])(char **) = {
+    &rsh_cd,
+    &rsh_help,
+    &rsh_exit,
+    &rsh_spaghetti,
+};
+
+static int len_rsh_builtins() {
+    return sizeof(builtin_str) / sizeof(char *);
+}
+
+int rsh_cd(char** args) {
+    if (args[1] == NULL) {
+        fprintf(stderr,"rsh: expected argument: cd ");
+    } else {
+        if (chdir(args[1]) != 0) {
+            perror("rsh");
+        }
+    }
+    return 1;
+}
+
+int rsh_help(char **args) {
+    printf("Usage: rsh [options]\n");
+    printf("Options:\n");
+    for (int i = 0; i < len_rsh_builtins(); i++) {
+        printf("   %s\n", builtin_str[i]);
+    }
+
+    printf("Use man for executing other programs\n");
+
+    return 1;
+}
+
+int rsh_spaghetti(char **args) {
+    printf("Spaghetti:\n");
+    return 1;
+}
+
+int rsh_exit(char **args) {
+    return 0;
+}
+
+static char *rsh_read_line() {
+    char *line = NULL;
+    size_t size = 0;
+
+    if (getline(&line, &size, stdin) == -1) {
+        if (feof(stdin)) {
+            exit(EXIT_SUCCESS);
+        }
+
+        perror("getline error");
+        exit(EXIT_FAILURE);
+    }
+
+    return line;
+}
+
+#define BUFSIZE 64
+#define TOKEN_DELIM "\t\n\r\a "
+
+static char **rsh_split_line(char *line) {
+    int bufsize = BUFSIZE, position = 0;
+    char **tokens = malloc(bufsize * sizeof(char *));
+    if (!tokens) {
+        perror("malloc error");
+        exit(EXIT_FAILURE);
+    }
+
+
+    char *token = strtok(line, TOKEN_DELIM);
+    while (token != NULL) {
+        tokens[position] = token;
+        position++;
+
+        if (position >= bufsize) {
+            bufsize += BUFSIZE;
+            tokens = realloc(tokens, bufsize * sizeof(char *));
+            if (!tokens) {
+                perror("realloc error");
+                exit(EXIT_FAILURE);
+            }
+        }
+
+        token = strtok(NULL, TOKEN_DELIM);
+    }
+
+    tokens[position] = NULL;
+
+    return tokens;
+}
+
+static int rsh_execute(char **args) {
+    int status;
+
+    const pid_t pid = fork();
+
+    if (pid < 0 ) {
+        perror("rsh: fork");
+        return 1;
+    }
+
+    if (pid == 0) {
+        if (execvp(args[0], args)) {
+            perror("execv error");
+            exit(EXIT_FAILURE);
+        }
+    }
+
+    do {
+        if (waitpid(pid, &status, WUNTRACED) == -1) {
+            perror("rsh: waitpid");
+            break;
+        }
+    } while (!WIFEXITED(status) && !WIFSIGNALED(status));
+
+
+    return 1;
+}
+
+
+static int rs_evaluate_input(char **args) {
+
+    if (args[0] == NULL) {
+        return 1;
+    }
+
+
+    for (int i = 0; i < len_rsh_builtins(); i++) {
+        if (strcmp(args[0], builtin_str[i]) == 0) {
+            return (*builtin_func[i])(args);
+        }
+        printf("%s: command not found\n", args[0]);
+    }
+
+    return rsh_execute(args);
+}
+
+
+static void rsh_loop() {
+    int status;
+
+    do {
+        printf("$ ");
+        fflush(stdout);
+
+        char *line = rsh_read_line();
+        char **args = rsh_split_line(line);
+        rs_evaluate_input(args);
+        free(line);
+        free(args);
+        //free_commands(commands);
+    } while (status);
+}
+
+
+int main() {
+    setbuf(stdout, NULL);
+    rsh_loop();
 }
