@@ -51,7 +51,12 @@ int rsh_cd(char **args) {
     if (args[1] == NULL) {
         fprintf(stderr, "rsh: expected argument: cd ");
     } else {
-        if (chdir(args[1]) != 0) {
+        char* target_dir = args[1];
+        if (strcmp(args[1], "~") == 0) {
+            target_dir = getenv("HOME");
+        }
+
+        if (chdir(target_dir) != 0) {
             printf("cd: %s: No such file or directory\n", args[1]);
         }
     }
