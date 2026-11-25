@@ -3,9 +3,10 @@
 #include <string.h>
 #include <sys/wait.h>
 #include <unistd.h>
+#include <dirent.h>
 
 typedef struct rsh_command {
-    char** args;
+    char **args;
 } RshCommand;
 
 int rsh_cd(char **args);
@@ -42,9 +43,9 @@ static int len_rsh_builtins() {
     return sizeof(builtin_str) / sizeof(char *);
 }
 
-int rsh_cd(char** args) {
+int rsh_cd(char **args) {
     if (args[1] == NULL) {
-        fprintf(stderr,"rsh: expected argument: cd ");
+        fprintf(stderr, "rsh: expected argument: cd ");
     } else {
         if (chdir(args[1]) != 0) {
             perror("rsh");
@@ -66,7 +67,6 @@ int rsh_help(char **args) {
 }
 
 int rsh_echo(char **args) {
-
     for (int i = 1; args[i] != NULL; i++) {
         printf("%s ", args[i]);
     }
@@ -75,14 +75,62 @@ int rsh_echo(char **args) {
     return 1;
 }
 
-int rsh_type(char **args) {
+static bool find_executable_in_directory(char *folder, const char *executable_name) {
+    DIR *dir = opendir(folder);
+    struct dirent *entry;
+    char full_path[PATH_MAX];
+    int n;
+    if (dir == NULL) {
+        return false;
+    }
 
+    while ((entry = readdir(dir)) != NULL) {
+        if (strcmp(entry->d_name, ".") == 0 || strcmp(entry->d_name, "..") == 0) {
+            continue;
+        }
+
+
+        n = snprintf(full_path, sizeof full_path, "%s/%s", folder, entry->d_name);
+        if (n < 0) {
+            fprintf(stderr, "rsh: path too long %s\n", full_path);
+            continue;
+        }
+        if (strcmp(entry->d_name, executable_name) == 0 && entry->d_type == DT_REG && access(full_path, X_OK) == 0) {
+            return true;
+        }
+    }
+
+    return false;
+}
+
+int rsh_type(char **args) {
     for (int i = 0; i < len_rsh_builtins(); i++) {
         if (strcmp(args[1], builtin_str[i]) == 0) {
             printf("%s is a shell builtin\n", args[1]);
             return 1;
         }
     }
+
+    char *path = getenv("PATH");
+
+    if (path == NULL) {
+        perror("getenv error: PATH is not set");
+        return 1;
+    }
+
+    char *pathCopy = malloc((strlen(path) + 1) * sizeof(char));
+    strcpy(pathCopy, path);
+    char *folder;
+    folder = strtok(pathCopy, ":");
+    do {
+
+        if (find_executable_in_directory(folder, args[1])) {
+           printf("%s is %s/%s\n", args[1], folder, args[1]);
+           return 1;
+        }
+        folder = strtok(NULL, ":");
+
+    } while (folder != NULL);
 
     printf("%s: not found\n", args[1]);
     return 1;
@@ -152,7 +200,7 @@ static int rsh_execute(char **args) {
 
     const pid_t pid = fork();
 
-    if (pid < 0 ) {
+    if (pid < 0) {
         perror("rsh: fork");
         return 1;
     }
@@ -177,7 +225,6 @@ static int rsh_execute(char **args) {
 
 
 static int rs_evaluate_input(char **args) {
-
     if (args[0] == NULL) {
         return 1;
     }
@@ -191,7 +238,6 @@ static int rs_evaluate_input(char **args) {
 
     printf("%s: command not found\n", args[0]);
     return 1;
-
 }
 
 
@@ -207,7 +253,6 @@ static void rsh_loop() {
         status = rs_evaluate_input(args);
         free(line);
         free(args);
-
     } while (status);
 }
 
