@@ -214,8 +214,6 @@ static int rsh_execute(char **args) {
 
     const pid_t pid = fork();
 
-    if (is_executable_in_directory())
-
     if (pid < 0) {
         perror("rsh: fork");
         return 1;
