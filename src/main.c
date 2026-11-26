@@ -53,7 +53,7 @@ int rsh_cd(char **args) {
     if (args[1] == NULL) {
         fprintf(stderr, "rsh: expected argument: cd ");
     } else {
-        char* target_dir = args[1];
+        char *target_dir = args[1];
         if (strcmp(args[1], "~") == 0) {
             target_dir = getenv("HOME");
         }
@@ -114,7 +114,7 @@ static bool is_executable_in_directory(char *folder, const char *executable_name
     return false;
 }
 
-static char* find_folder_of_executable(const char *executable_name) {
+static char *find_folder_of_executable(const char *executable_name) {
     const char *path = getenv("PATH");
 
     if (path == NULL) {
@@ -126,14 +126,12 @@ static char* find_folder_of_executable(const char *executable_name) {
     strcpy(pathCopy, path);
     char *folder = strtok(pathCopy, ":");
     do {
-
         if (is_executable_in_directory(folder, executable_name)) {
-            char * ret = malloc((strlen(folder) + 1) * sizeof(char));
+            char *ret = malloc((strlen(folder) + 1) * sizeof(char));
             strcpy(ret, folder);
             return ret;
         }
         folder = strtok(NULL, ":");
-
     } while (folder != NULL);
 
     free(pathCopy);
@@ -148,7 +146,7 @@ int rsh_type(char **args) {
             return 1;
         }
     }
-    char* executable_directory = find_folder_of_executable(args[1]);
+    char *executable_directory = find_folder_of_executable(args[1]);
 
 
     if (executable_directory) {
@@ -257,7 +255,6 @@ static int rsh_execute(char **args) {
 
 
 static int rs_evaluate_input(char **args) {
-
     if (args == NULL) {
         return 1;
     }
@@ -293,8 +290,10 @@ static void rsh_loop() {
         char **args = rsh_parse_input_state(line);
         status = rs_evaluate_input(args);
         free(line);
-        for (int i = 0; args[i] != NULL; i++) free(args[i]);
-        free(args);
+        if (args != NULL) {
+            for (int i = 0; args[i] != NULL; i++) free(args[i]);
+            free(args);
+        }
     } while (status);
 }
 
