@@ -1,9 +1,11 @@
+#include <ctype.h>
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
 #include <sys/wait.h>
 #include <unistd.h>
 #include <dirent.h>
+#include "tokeinzer.h"
 
 typedef struct rsh_command {
     char **args;
@@ -255,6 +257,11 @@ static int rsh_execute(char **args) {
 
 
 static int rs_evaluate_input(char **args) {
+
+    if (args == NULL) {
+        return 1;
+    }
+
     if (args[0] == NULL) {
         return 1;
     }
@@ -276,16 +283,17 @@ static int rs_evaluate_input(char **args) {
 
 
 static void rsh_loop() {
-    int status = 1;
+    int status;
 
     do {
         printf("$ ");
         fflush(stdout);
 
         char *line = rsh_read_line();
-        char **args = rsh_split_line(line);
+        char **args = rsh_parse_input_state(line);
         status = rs_evaluate_input(args);
         free(line);
+        for (int i = 0; args[i] != NULL; i++) free(args[i]);
         free(args);
     } while (status);
 }
