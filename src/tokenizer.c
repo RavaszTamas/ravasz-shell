@@ -95,6 +95,8 @@ char **rsh_parse_input_state(char *line) {
                         state = Q_backlash;
                         break;
                     case Q_single:
+                        word_buffer[wsize++] = *ptr;
+                        break;
                     case Q_double:
                         break;
                     case Q_backlash:
@@ -109,6 +111,7 @@ char **rsh_parse_input_state(char *line) {
                         state = Q_double;
                         break;
                     case Q_single:
+                        word_buffer[wsize++] = *ptr;
                         break;
                     case Q_double:
                         state = Q_none;
