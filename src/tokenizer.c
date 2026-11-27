@@ -7,7 +7,7 @@
 #define TOKEN_DELIM "\t\n\r\a "
 
 typedef enum {
-    Q_none, Q_single, Q_double // basic case, inside single quotes
+    Q_none, Q_single, Q_double, Q_backlash // basic case, inside single quotes, double quotes
 } quote_t;
 
 typedef struct tokenizer {
@@ -77,8 +77,9 @@ char **rsh_parse_input_state(char *line) {
                         }
                         break;
                     case Q_single:
+                    case Q_backlash:
                     case Q_double:
-                        perror("unterminated quote");
+                        perror("unterminated quote/backlash");
                         free(word_buffer);
                         for (int i = 0; tokens[i] != NULL; i++) free(tokens[i]);
                         free(tokens);
@@ -86,6 +87,20 @@ char **rsh_parse_input_state(char *line) {
                     default:
 
 
+                }
+                break;
+            case '\\':
+                switch (state) {
+                    case Q_none:
+                        state = Q_backlash;
+                        break;
+                    case Q_single:
+                    case Q_double:
+                        break;
+                    case Q_backlash:
+                        word_buffer[wsize++] = *ptr;
+                        state = Q_none;
+                        break;
                 }
                 break;
             case '\"':
@@ -96,6 +111,10 @@ char **rsh_parse_input_state(char *line) {
                     case Q_single:
                         break;
                     case Q_double:
+                        state = Q_none;
+                        break;
+                    case Q_backlash:
+                        word_buffer[wsize++] = *ptr;
                         state = Q_none;
                         break;
                     default:
@@ -113,6 +132,10 @@ char **rsh_parse_input_state(char *line) {
                         break;
                     case Q_double:
                         word_buffer[wsize++] = *ptr;
+                        break;
+                    case Q_backlash:
+                        word_buffer[wsize++] = *ptr;
+                        state=Q_none;
                         break;
                     default:
                         perror("invalid state");
@@ -136,6 +159,10 @@ char **rsh_parse_input_state(char *line) {
                     case Q_double:
                     case Q_single:
                         word_buffer[wsize++] = *ptr;
+                        break;
+                    case Q_backlash:
+                        word_buffer[wsize++] = *ptr;
+                        state = Q_none;
                         break;
                     default:
                         perror("invalid state");
